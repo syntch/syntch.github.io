@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, DIST, CACHE, getBase, readJson, rmrf, copyDir, validateShowcase, validateSite, inkFor, darkenFor, esc } from './lib.mjs';
-import { homePage, gamePage, aboutPage, notFoundPage } from './templates.mjs';
+import { homePage, gamePage, aboutPage, notFoundPage, redirectPage } from './templates.mjs';
 
 const base = getBase();
 const site = readJson(path.join(ROOT, 'site.json'));
@@ -26,9 +26,8 @@ function loadBundle(dir) {
 }
 
 // ---- resolve bundles (fetched cache > committed seed)
-const games = [];
 let failed = false;
-for (const { slug } of site.games) {
+function resolveBundle(slug) {
   const seedDir = path.join(ROOT, 'content', 'games', slug);
   const cacheDir = path.join(CACHE, 'games', slug);
   let source = null;
@@ -47,18 +46,44 @@ for (const { slug } of site.games) {
     if (r.errors) {
       console.error(`ERROR ${slug}: seed bundle (content/games/${slug}) is invalid:\n` + r.errors.map((e) => '        - ' + e).join('\n'));
       failed = true;
-      continue;
+      return null;
     }
     bundle = r;
     source = 'seed';
   }
   const hasDemo = bundle.data.demo.available === true && fs.existsSync(path.join(bundle.dir, 'demo', 'index.html'));
-  games.push({ slug, data: bundle.data, dir: bundle.dir, source, hasDemo });
+  return { data: bundle.data, dir: bundle.dir, source, hasDemo };
+}
+
+const uniq = (arr) => [...new Set(arr)];
+const latest = (dates) => dates.filter((d) => Date.parse(d)).sort((x, y) => Date.parse(y) - Date.parse(x))[0] || '';
+
+const games = [];
+for (const entry of site.games) {
+  const primary = resolveBundle(entry.slug);
+  if (!primary) continue;
+  const editions = [];
+  for (const ed of entry.editions || []) {
+    const r = resolveBundle(ed.slug);
+    if (r) editions.push({ slug: ed.slug, label: ed.label, ...r });
+  }
+  const builds = [primary, ...editions];
+  games.push({
+    slug: entry.slug,
+    ...primary,
+    title: entry.title || primary.data.title,
+    label: entry.label || '',
+    editions,
+    anyDemo: builds.some((x) => x.hasDemo),
+    platforms: uniq(builds.flatMap((x) => x.data.platforms)),
+    genre: uniq(builds.flatMap((x) => x.data.genre)),
+    updated: latest(builds.map((x) => x.data.updated)),
+  });
 }
 if (failed) process.exit(1);
 
-// Most recently updated first. Ties, and games with no date yet (listed last), keep their site.json order.
-const stamp = (g) => Date.parse(g.data.updated) || 0;
+// Most recently updated first (latest across a game's builds). Ties, and games with no date yet (listed last), keep their site.json order.
+const stamp = (g) => Date.parse(g.updated) || 0;
 games.sort((a, b) => stamp(b) - stamp(a));
 
 // ---- write output
@@ -84,6 +109,12 @@ for (const g of games) {
   accents += `[data-game="${g.slug}"]{--accent:${a};--accent-ink:${inkFor(a)};--demo-aspect:${aw}/${ah}}\n`;
   accents += `@media (prefers-color-scheme:light){[data-game="${g.slug}"]{--accent:${dark};--accent-ink:${inkFor(dark)}}}
 `;
+  // an edition's player frame has its own aspect; the page accent stays the primary's
+  for (const ed of g.editions) {
+    const [ew, eh] = ed.data.demo.aspect.split('/');
+    accents += `[data-edition="${ed.slug}"]{--demo-aspect:${ew}/${eh}}
+`;
+  }
 }
 write('assets/accents.css', accents);
 
@@ -94,6 +125,12 @@ for (const g of games) {
   write(`games/${g.slug}/index.html`, gamePage({ site, base, ...g }));
   if (fs.existsSync(path.join(g.dir, 'media'))) copyDir(path.join(g.dir, 'media'), path.join(DIST, 'games', g.slug, 'media'));
   if (g.hasDemo) copyDir(path.join(g.dir, 'demo'), path.join(DIST, 'play', g.slug)); // untouched, no CSP injected
+  for (const ed of g.editions) {
+    // the edition's media and demo keep their own paths; its old page address redirects to the combined page
+    if (fs.existsSync(path.join(ed.dir, 'media'))) copyDir(path.join(ed.dir, 'media'), path.join(DIST, 'games', ed.slug, 'media'));
+    if (ed.hasDemo) copyDir(path.join(ed.dir, 'demo'), path.join(DIST, 'play', ed.slug));
+    write(`games/${ed.slug}/index.html`, redirectPage({ site, base, title: g.title, label: ed.label, from: ed.slug, to: g.slug }));
+  }
 }
 
 const siteUrl = site.url ? site.url.replace(/\/?$/, '/') : '';
@@ -104,16 +141,17 @@ write(
       site: site.name,
       games: games.map((g) => ({
         slug: g.slug,
-        title: g.data.title,
+        title: g.title,
         tagline: g.data.tagline,
         status: g.data.status,
-        genre: g.data.genre,
-        platforms: g.data.platforms,
+        genre: g.genre,
+        platforms: g.platforms,
         summary: g.data.summary,
         page: `${base}games/${g.slug}/`,
         cover: `${base}games/${g.slug}/${g.data.media.cover}`,
         demo: g.hasDemo ? `${base}play/${g.slug}/` : null,
-        updated: g.data.updated || null,
+        editions: g.editions.map((ed) => ({ slug: ed.slug, label: ed.label, demo: ed.hasDemo ? `${base}play/${ed.slug}/` : null })),
+        updated: g.updated || null,
         version: g.data.version || null,
       })),
     },
@@ -132,7 +170,10 @@ if (siteUrl) {
 write('.nojekyll', '');
 
 // ---- summary table
-const pad = (s, n) => String(s).padEnd(n);
+const pad = (s, n) => String(s).padEnd(Math.max(n, String(s).length + 1));
 console.log(`\nBuilt ${games.length} games into dist/ (base ${base})`);
 console.log(pad('slug', 18) + pad('source', 9) + pad('demo', 6) + 'title');
-for (const g of games) console.log(pad(g.slug, 18) + pad(g.source, 9) + pad(g.hasDemo ? 'yes' : 'no', 6) + g.data.title);
+for (const g of games) {
+  console.log(pad(g.slug, 18) + pad(g.source, 9) + pad(g.hasDemo ? 'yes' : 'no', 6) + g.title);
+  for (const ed of g.editions) console.log(pad('  + ' + ed.slug, 18).padEnd(18) + pad(ed.source, 9) + pad(ed.hasDemo ? 'yes' : 'no', 6) + ed.label);
+}

@@ -81,20 +81,20 @@ const badge = (status) => `<span class="badge badge-${esc(status)}"${STATUS_MEAN
 export function homePage({ site, base, games }) {
   const u = (p) => base + p;
   const cards = games
-    .map(({ slug, data, hasDemo }, i) => `
+    .map(({ slug, data, title, genre, anyDemo, updated }, i) => `
 <li class="card" data-game="${esc(slug)}">
   <a class="card-cover" href="${u(`games/${slug}/`)}" tabindex="-1" aria-hidden="true">
     <img src="${u(`games/${slug}/${data.media.cover}`)}" alt="" ${i === 0 ? '' : 'loading="lazy" '}decoding="async">
   </a>
   <div class="card-body">
-    <div class="card-meta">${badge(data.status)}${chips(data.genre)}</div>
-    <h3 class="card-title"><a href="${u(`games/${slug}/`)}">${esc(data.title)}</a></h3>
+    <div class="card-meta">${badge(data.status)}${chips(genre)}</div>
+    <h3 class="card-title"><a href="${u(`games/${slug}/`)}">${esc(title)}</a></h3>
     <p class="card-summary">${esc(data.summary)}</p>
     <div class="card-actions">
-      ${hasDemo ? `<a class="btn btn-primary" href="${u(`games/${slug}/#play`)}">${ICON.play}Play demo</a>` : ''}
+      ${anyDemo ? `<a class="btn btn-primary" href="${u(`games/${slug}/#play`)}">${ICON.play}Play demo</a>` : ''}
       <a class="btn" href="${u(`games/${slug}/`)}">Details${ICON.arrow}</a>
     </div>
-    ${data.updated ? `<p class="card-updated muted">Updated <time datetime="${esc(data.updated)}">${esc(fmtDate(data.updated))}</time></p>` : ''}
+    ${updated ? `<p class="card-updated muted">Updated <time datetime="${esc(updated)}">${esc(fmtDate(updated))}</time></p>` : ''}
   </div>
 </li>`)
     .join('\n');
@@ -136,82 +136,155 @@ ${shop}
   });
 }
 
-function player({ slug, data, hasDemo, base }) {
+// One build's player. Returns the section class, the h2 text and the inner markup (used as-is for a
+// single-build game, or as one block among several for a game with editions).
+function playerParts({ slug, data, hasDemo, base, name }) {
   const u = (p) => base + p;
   const d = data.demo;
   const playUrl = u(`play/${slug}/index.html`);
   if (hasDemo && d.mode === 'embed') {
-    return `<section class="section player" id="play" aria-labelledby="play-h">
-  <h2 id="play-h">Play the demo</h2>
-  <div class="player-frame" data-player data-src="${playUrl}" data-title="${esc(data.title)} demo">
+    return {
+      cls: 'section player',
+      h2: 'Play the demo',
+      inner: `  <div class="player-frame" data-player data-src="${playUrl}" data-title="${esc(name)} demo">
     <img src="${u(`games/${slug}/${data.media.cover}`)}" alt="" loading="lazy" decoding="async">
-    <a class="play-btn" href="${playUrl}" target="_blank" rel="noopener" data-play aria-label="Load and play the ${esc(data.title)} demo">${ICON.play}<span>Play</span></a>
+    <a class="play-btn" href="${playUrl}" target="_blank" rel="noopener" data-play aria-label="Load and play the ${esc(name)} demo">${ICON.play}<span>Play</span></a>
   </div>
   <div class="player-bar">
     <button type="button" class="btn" data-fullscreen hidden>${ICON.expand}Fullscreen</button>
     <a class="btn" href="${playUrl}" target="_blank" rel="noopener">Open in new tab${ICON.external}</a>
     ${d.notes ? `<p class="muted">${esc(d.notes)}</p>` : ''}
     ${d.requires ? `<p class="muted">${esc(d.requires)}</p>` : ''}
-  </div>
-</section>`;
+  </div>`,
+    };
   }
   if (hasDemo && d.mode === 'link') {
-    return `<section class="section player player-link" id="play" aria-labelledby="play-h">
-  <h2 id="play-h">Play the demo</h2>
-  <div class="panel">
+    return {
+      cls: 'section player player-link',
+      h2: 'Play the demo',
+      inner: `  <div class="panel">
     <p><a class="btn btn-primary btn-large" href="${u(`play/${slug}/`)}" target="_blank" rel="noopener">${ICON.play}Open the demo${ICON.external}</a></p>
     ${d.requires ? `<p><strong>${esc(d.requires)}</strong></p>` : ''}
     ${d.notes ? `<p class="muted">${esc(d.notes)}</p>` : ''}
-  </div>
-</section>`;
+  </div>`,
+    };
   }
-  return `<section class="section player player-soon" id="play" aria-labelledby="play-h">
-  <h2 id="play-h">Demo</h2>
-  <div class="panel">
+  return {
+    cls: 'section player player-soon',
+    h2: 'Demo',
+    inner: `  <div class="panel">
     <p class="panel-title">${d.notes ? '' : 'Demo coming soon'}</p>
     ${d.notes ? `<p>${esc(d.notes)}</p>` : '<p class="muted">There is no playable demo on this site yet.</p>'}
     ${d.requires ? `<p class="muted">${esc(d.requires)}</p>` : ''}
-  </div>
+  </div>`,
+  };
+}
+
+function player({ slug, title, label, editions, data, hasDemo, base }) {
+  if (!editions.length) {
+    const p = playerParts({ slug, data, hasDemo, base, name: title });
+    return `<section class="${p.cls}" id="play" aria-labelledby="play-h">
+  <h2 id="play-h">${p.h2}</h2>
+${p.inner}
+</section>`;
+  }
+  const block = (b, id, isEdition) => {
+    const name = `${title} (${b.label})`;
+    const p = playerParts({ slug: b.slug, data: b.data, hasDemo: b.hasDemo, base, name });
+    const cls = p.cls.replace('section ', 'build-block ');
+    return `  <div class="${cls}"${id ? ` id="${id}"` : ''}${isEdition ? ` data-edition="${esc(b.slug)}"` : ''}>
+    <h3 id="play-h-${esc(b.slug)}">${esc(b.label)}</h3>
+${isEdition && b.data.summary ? `    <p class="muted">${esc(b.data.summary)}</p>\n` : ''}${p.inner}
+  </div>`;
+  };
+  const blocks = [block({ slug, label: label || 'Main build', data, hasDemo }, '', false), ...editions.map((ed) => block(ed, `play-${ed.slug}`, true))];
+  return `<section class="section player" id="play" aria-labelledby="play-h">
+  <h2 id="play-h">Play the demo</h2>
+${blocks.join('\n')}
 </section>`;
 }
 
-export function gamePage({ site, base, slug, data, hasDemo }) {
+export function redirectPage({ site, base, title, label, from, to }) {
+  const target = `${base}games/${to}/#play-${from}`;
+  const canonical = site.url ? site.url.replace(/\/?$/, '/') + `games/${to}/` : `${base}games/${to}/`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(`${title} (${label}) | ${site.name}`)}</title>
+<meta http-equiv="refresh" content="0; url=${esc(target)}">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${esc(canonical)}">
+</head>
+<body>
+<p>${esc(title)} (${esc(label)}) now lives on <a href="${esc(target)}">the ${esc(title)} page</a>.</p>
+</body>
+</html>
+`;
+}
+
+export function gamePage({ site, base, slug, title, label, editions, data, hasDemo, platforms, genre, updated }) {
   const u = (p) => base + p;
-  const media = (p) => u(`games/${slug}/${p}`);
-  const controls = data.controls.length
-    ? `<section class="section" aria-labelledby="controls-h">
-  <h2 id="controls-h">Controls</h2>
-  <div class="table-wrap"><table>
+  const multi = editions.length > 0;
+  const builds = [{ slug, label: label || 'Main build', data, primary: true }, ...editions];
+  const mediaOf = (b) => (p) => u(`games/${b.slug}/${p}`);
+  const media = mediaOf(builds[0]);
+  // A section for one or several builds. Several: each build's content sits under an h3 of its label; builds with nothing are omitted.
+  const section = ({ cls = 'section', by, h2, render, nl }) => {
+    const parts = builds.map((b) => ({ b, html: render(b) })).filter((x) => x.html);
+    if (!parts.length) return '';
+    const html = multi ? parts.map((x) => `<div class="build-part">\n<h3>${esc(x.b.label)}</h3>\n${x.html}\n</div>`).join('\n') : parts[0].html;
+    return `<section class="${cls}" aria-labelledby="${by}-h">${nl ? '\n  ' : ''}<h2 id="${by}-h">${h2}</h2>${nl ? '\n  ' : ''}${html}${nl ? '\n' : ''}</section>`;
+  };
+  const primaryFeatures = new Set(data.features);
+  const controls = section({
+    by: 'controls', h2: 'Controls', nl: true,
+    render: (b) => b.data.controls.length
+      ? `<div class="table-wrap"><table>
     <thead><tr><th scope="col">Input</th><th scope="col">Action</th></tr></thead>
-    <tbody>${data.controls.map((c) => `<tr><th scope="row">${esc(c.input)}</th><td>${esc(c.action)}</td></tr>`).join('')}</tbody>
-  </table></div>
-</section>`
-    : '';
-  const features = data.features.length
-    ? `<section class="section" aria-labelledby="features-h"><h2 id="features-h">Features</h2><ul class="feature-list">${data.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>`
-    : '';
-  const gallery = data.media.gallery.length
-    ? `<section class="section" aria-labelledby="gallery-h">
-  <h2 id="gallery-h">Gallery</h2>
-  <ul class="gallery" role="list">${data.media.gallery
-    .map((g) =>
-      g.type === 'video'
-        ? `<li><figure><video controls preload="none" playsinline aria-label="${esc(g.alt)}"><source src="${media(g.src)}"></video><figcaption>${esc(g.alt)}</figcaption></figure></li>`
-        : `<li><figure><a href="${media(g.src)}" target="_blank" rel="noopener"><img src="${media(g.src)}" alt="${esc(g.alt)}" loading="lazy" decoding="async"></a><figcaption>${esc(g.alt)}</figcaption></figure></li>`,
-    )
-    .join('')}</ul>
-</section>`
-    : '';
-  const links = data.links.length
-    ? `<section class="section" aria-labelledby="links-h"><h2 id="links-h">Links</h2><ul class="link-list">${data.links.map((l) => `<li><a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}${ICON.external}</a></li>`).join('')}</ul></section>`
+    <tbody>${b.data.controls.map((c) => `<tr><th scope="row">${esc(c.input)}</th><td>${esc(c.action)}</td></tr>`).join('')}</tbody>
+  </table></div>`
+      : '',
+  });
+  const features = section({
+    by: 'features', h2: 'Features',
+    render: (b) => {
+      const list = b.primary ? b.data.features : b.data.features.filter((f) => !primaryFeatures.has(f));
+      return list.length ? `<ul class="feature-list">${list.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : '';
+    },
+  });
+  const gallery = section({
+    by: 'gallery', h2: 'Gallery', nl: true,
+    render: (b) => b.data.media.gallery.length
+      ? `<ul class="gallery" role="list">${b.data.media.gallery
+        .map((g) =>
+          g.type === 'video'
+            ? `<li><figure><video controls preload="none" playsinline aria-label="${esc(g.alt)}"><source src="${mediaOf(b)(g.src)}"></video><figcaption>${esc(g.alt)}</figcaption></figure></li>`
+            : `<li><figure><a href="${mediaOf(b)(g.src)}" target="_blank" rel="noopener"><img src="${mediaOf(b)(g.src)}" alt="${esc(g.alt)}" loading="lazy" decoding="async"></a><figcaption>${esc(g.alt)}</figcaption></figure></li>`,
+        )
+        .join('')}</ul>`
+      : '',
+  });
+  const about = section({ cls: 'section prose', by: 'about', h2: 'About the game', nl: true, render: (b) => renderMarkdown(b.data.description) });
+  const allLinks = [];
+  for (const b of builds) for (const l of b.data.links) if (!allLinks.some((x) => x.url === l.url)) allLinks.push(l);
+  const links = allLinks.length
+    ? `<section class="section" aria-labelledby="links-h"><h2 id="links-h">Links</h2><ul class="link-list">${allLinks.map((l) => `<li><a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}${ICON.external}</a></li>`).join('')}</ul></section>`
     : '';
   const meta = [];
-  if (data.updated) meta.push(`Last updated <time datetime="${esc(data.updated)}">${esc(fmtDate(data.updated))}</time>`);
-  if (data.version) meta.push(`Build <code>${esc(data.version)}</code>`);
+  if (updated) meta.push(`Last updated <time datetime="${esc(updated)}">${esc(fmtDate(updated))}</time>`);
+  const versions = builds.filter((b) => b.data.version);
+  if (versions.length && (!multi || (versions.length === builds.length && new Set(versions.map((b) => b.data.version)).size === 1))) {
+    meta.push(`Build <code>${esc(versions[0].data.version)}</code>`);
+  } else {
+    for (const b of versions) meta.push(`${esc(b.label)} build <code>${esc(b.data.version)}</code>`);
+  }
   return layout({
     site,
     base,
-    title: data.title,
+    title,
     description: data.summary,
     path: `games/${slug}/`,
     gameSlug: slug,
@@ -221,20 +294,17 @@ export function gamePage({ site, base, slug, data, hasDemo }) {
 <section class="game-hero">
   <div class="game-hero-text">
     <div class="card-meta">${badge(data.status)}</div>
-    <h1>${esc(data.title)}</h1>
+    <h1>${esc(title)}</h1>
     <p class="lede">${esc(data.tagline)}</p>
     <p class="meta-label">Platforms</p>
-    ${chips(data.platforms)}
+    ${chips(platforms)}
     <p class="meta-label">Genre</p>
-    ${chips(data.genre)}
+    ${chips(genre)}
   </div>
-  <div class="game-hero-cover"><img src="${media(data.media.cover)}" alt="Cover art for ${esc(data.title)}"></div>
+  <div class="game-hero-cover"><img src="${media(data.media.cover)}" alt="Cover art for ${esc(title)}"></div>
 </section>
-${player({ slug, data, hasDemo, base })}
-<section class="section prose" aria-labelledby="about-h">
-  <h2 id="about-h">About the game</h2>
-  ${renderMarkdown(data.description)}
-</section>
+${player({ slug, title, label, editions, data, hasDemo, base })}
+${about}
 ${features}
 ${controls}
 ${gallery}

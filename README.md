@@ -69,6 +69,23 @@ This runs `vite build` with the game repo as cwd but writes only into `.cache/`.
 `links[{label,url}]`, `updated`, `version`. `updated` and `version` are filled in by CI. The build validates all of
 it and prints clear errors.
 
+### Games with several builds (editions)
+
+A game that ships more than one build (for example a desktop browser build and a Quest build) can show as one card and
+one page. Give the main entry an optional `title` (overrides the showcase title), `label` (names the main build, such
+as "Desktop browser") and `editions`:
+
+```json
+{ "slug": "iron-alley", "repo": "owner/IronAlley", "asset": "showcase-2d.zip", "label": "Desktop browser",
+  "editions": [{ "slug": "iron-alley-vr", "label": "Quest 3 VR", "asset": "showcase-xr.zip" }] }
+```
+
+Each edition is its own bundle (`content/games/<edition slug>/` seed, fetched into `.cache/games/<edition slug>/`),
+with `repo` defaulting to the parent's. Slugs are unique across all games and editions. The page shows each build's
+player, about text, features, controls and gallery under its label; the card and `games.json` use the latest update and the
+combined platforms and genres. The edition's media and demo keep their own URLs (`games/<edition slug>/media/`,
+`play/<edition slug>/`), and `games/<edition slug>/` becomes a redirect to `#play-<edition slug>` on the main page.
+
 ## Editing copy
 
 Edit `content/games/<slug>/showcase.json` (seed) and the copy in the game repo's `showcase/` folder; the game repo's

@@ -57,7 +57,10 @@ async function api(url, accept = 'application/vnd.github+json') {
 const fingerprint = [];
 fs.mkdirSync(path.join(CACHE, 'tmp'), { recursive: true });
 
-for (const { slug, repo, asset: assetName } of site.games) {
+// Editions (extra builds of a game, e.g. a VR build) are fetched like games, from the parent's repo unless they name their own.
+const targets = site.games.flatMap((g) => [g, ...(g.editions || []).map((x) => ({ ...x, repo: x.repo || g.repo }))]);
+
+for (const { slug, repo, asset: assetName } of targets) {
   // A repo that holds several games publishes one bundle per game under different asset names.
   const ASSET = assetName || DEFAULT_ASSET;
   const say = (m) => console.log(`${slug.padEnd(18)} ${m}`);

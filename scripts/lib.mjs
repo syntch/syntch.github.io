@@ -136,10 +136,32 @@ export function validateSite(s) {
   if (!isStr(s.tagline)) e.push('tagline is required');
   if (!isStr(s.description)) e.push('description is required');
   if (!Array.isArray(s.games) || !s.games.length) e.push('games must be a non-empty array');
-  else s.games.forEach((g, i) => {
-    if (!g || !/^[a-z0-9][a-z0-9-]*$/.test(g.slug || '')) e.push(`games[${i}].slug must be lowercase letters, digits and dashes`);
-    if (!g || !/^[\w.-]+\/[\w.-]+$/.test(g.repo || '')) e.push(`games[${i}].repo must look like owner/repo`);
-  });
+  else {
+    const seen = new Set();
+    const slugOk = (v) => /^[a-z0-9][a-z0-9-]*$/.test(v || '');
+    const repoOk = (v) => /^[\w.-]+\/[\w.-]+$/.test(v || '');
+    s.games.forEach((g, i) => {
+      if (!g || !slugOk(g.slug)) e.push(`games[${i}].slug must be lowercase letters, digits and dashes`);
+      else if (seen.has(g.slug)) e.push(`games[${i}].slug "${g.slug}" is used more than once`);
+      else seen.add(g.slug);
+      if (!g || !repoOk(g.repo)) e.push(`games[${i}].repo must look like owner/repo`);
+      if (!g) return;
+      for (const k of ['title', 'label', 'asset']) if (g[k] !== undefined && !isStr(g[k])) e.push(`games[${i}].${k} must be a non-empty string`);
+      if (g.editions !== undefined) {
+        if (!Array.isArray(g.editions)) return e.push(`games[${i}].editions must be an array`);
+        g.editions.forEach((x, j) => {
+          const at = `games[${i}].editions[${j}]`;
+          if (!x || typeof x !== 'object') return e.push(`${at} must be an object`);
+          if (!slugOk(x.slug)) e.push(`${at}.slug must be lowercase letters, digits and dashes`);
+          else if (seen.has(x.slug)) e.push(`${at}.slug "${x.slug}" is used more than once`);
+          else seen.add(x.slug);
+          if (!isStr(x.label)) e.push(`${at}.label is required`);
+          if (x.repo !== undefined && !repoOk(x.repo)) e.push(`${at}.repo must look like owner/repo`);
+          if (x.asset !== undefined && !isStr(x.asset)) e.push(`${at}.asset must be a non-empty string`);
+        });
+      }
+    });
+  }
   for (const k of ['support', 'shop']) if (!s[k] || typeof s[k].enabled !== 'boolean') e.push(`${k}.enabled must be a boolean`);
   if (s.support?.enabled) {
     if (!isStr(s.support.heading)) e.push('support.heading is required when enabled');

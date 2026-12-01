@@ -1,6 +1,6 @@
 {
   "name": "Syntcht Games",
-  "tagline": "Small, odd games you can play in your browser.",
+  "tagline": "Games in progress. Have a look around.",
   "description": "Syntcht Games (say \"cinched\") is a shelf of small, experimental games. This site collects them, shows how far along each one is, and lets you try a demo in your browser.\n\nThe games are works in progress. Some are playable and some are early prototypes. Each game page says honestly where it stands.\n\nDemos here follow each game's current development build, so they change as the games do.",
   "owner": "syntch",
   "url": "https://syntch.github.io/",
@@ -16,22 +16,20 @@
     {
       "slug": "void-drifter-2d",
       "repo": "syntch/VoidDrifter",
-      "asset": "showcase-2d.zip"
-    },
-    {
-      "slug": "void-drifter-vr",
-      "repo": "syntch/VoidDrifter",
-      "asset": "showcase-vr.zip"
+      "asset": "showcase-2d.zip",
+      "label": "Desktop browser",
+      "editions": [
+        { "slug": "void-drifter-vr", "label": "Quest 3 VR and AR", "asset": "showcase-vr.zip" }
+      ]
     },
     {
       "slug": "iron-alley",
       "repo": "syntch/IronAlley",
-      "asset": "showcase-2d.zip"
-    },
-    {
-      "slug": "iron-alley-vr",
-      "repo": "syntch/IronAlley",
-      "asset": "showcase-xr.zip"
+      "asset": "showcase-2d.zip",
+      "label": "Desktop browser",
+      "editions": [
+        { "slug": "iron-alley-vr", "label": "Quest 3 VR", "asset": "showcase-xr.zip" }
+      ]
     },
     {
       "slug": "cymatic",
