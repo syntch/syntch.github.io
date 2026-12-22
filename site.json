@@ -14,13 +14,9 @@
       "repo": "syntch/VerselingsBetweenTheLines"
     },
     {
-      "slug": "void-drifter-2d",
+      "slug": "void-drifter-vr",
       "repo": "syntch/VoidDrifter",
-      "asset": "showcase-2d.zip",
-      "label": "Desktop browser",
-      "editions": [
-        { "slug": "void-drifter-vr", "label": "Quest 3 VR and AR", "asset": "showcase-vr.zip" }
-      ]
+      "asset": "showcase-vr.zip"
     },
     {
       "slug": "iron-alley",
