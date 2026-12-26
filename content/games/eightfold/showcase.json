@@ -1,0 +1,59 @@
+{
+  "title": "Eightfold",
+  "tagline": "Live a whole life as an octopus: small, soft, delicious, and the cleverest thing on the reef.",
+  "status": "alpha",
+  "genre": ["Adventure", "Animal life", "Exploration"],
+  "platforms": ["Desktop browser"],
+  "accent": "#f0764a",
+  "summary": "An animal life game on a colourful coral reef. Hatch in open water, grow up hunting crabs and hiding from a moray eel, explore wrecks, a kelp forest and a deep trench, raise a family, and carry on as one of your own children.",
+  "description": "In Eightfold you are an octopus, from the day you hatch to the day your own eggs do. You start as a speck drifting in open water, settle on the reef, and grow up one meal at a time. You have no shell and no claws, so you live by your wits: creep up on crabs, squeeze through gaps nothing else can fit, jet away, squirt ink, and hold still while your skin takes on the colour of whatever you are sitting on.\n\n**A life, then the next one.** Once you are grown, find a mate, guard your eggs, and then choose which of three hatchlings to carry on as. Children inherit colours and abilities from both parents, and the treasures you brought home stay in the family den.\n\n**A big reef to explore.** There are two shipwrecks to pick apart, a kelp forest to bring back to life, a cold dark trench lit by sea pens, tide pools where you can climb out of the water, and an aquarium to break out of at night. You will meet 69 kinds of neighbour. Some are food, some are friends, and some think you are food. Each one you meet gets a page in your journal, with a model you can turn around and facts about the real animal.\n\n**What is in this build:** the whole life story from hatching to the next generation, all of the places above, a full day and night, and a panel of sliders for how murky, sunlit or crystal clear you like your water. Your progress is saved in your browser.\n\n**What is not:** it is still being worked on, and Eightfold is a working title. It is made for a keyboard and mouse on a computer, so it will not play on a phone. A VR version is planned.",
+  "features": [
+    "Crawl over any surface, swim, jet and squirt ink with eight arms that grip, trail and curl on their own",
+    "Camouflage: hold still and your skin takes on the colour and bumps of what you are sitting on",
+    "A full life story: hatchling, growing up, finding a mate, guarding the eggs, and playing on as one of your children",
+    "Abilities and colours passed down through the family, generation after generation",
+    "A moray eel that hunts by sight and smell, and can be fooled by ink, rock and good camouflage",
+    "Two wrecks full of locked chests, a kelp forest, a deep trench, tide pools above the waterline, and an aquarium escape",
+    "69 neighbours to meet, each with a journal page, a model to turn and facts about the real animal",
+    "Seventeen treasures to find and carry home to your den",
+    "Day and night on the reef, with a glow after dark",
+    "Sliders and presets for the look of the water, from crystal clear to wild ocean"
+  ],
+  "controls": [
+    { "input": "W A S D", "action": "Crawl or swim" },
+    { "input": "Mouse", "action": "Look around" },
+    { "input": "Space / C", "action": "Swim up / sink" },
+    { "input": "Shift", "action": "Jet away, or squirt water when you are on land" },
+    { "input": "Right mouse (hold)", "action": "Camouflage. Keep still for the best match" },
+    { "input": "Left mouse", "action": "Pounce, then hold to eat" },
+    { "input": "Q", "action": "Squirt ink" },
+    { "input": "E", "action": "Use, pry open, ride, rest" },
+    { "input": "J", "action": "Reef journal" },
+    { "input": "M", "action": "Sound on or off" },
+    { "input": "Esc", "action": "Pause. The menu also has the journal and the water and light sliders" }
+  ],
+  "media": {
+    "cover": "media/octopus-on-the-reef.jpg",
+    "gallery": [
+      { "src": "media/swimming-over-the-reef.jpg", "alt": "The orange octopus jets over a colourful reef with its arms trailing behind it, sunbeams slanting down through the water and blue tangs swimming past", "type": "image" },
+      { "src": "media/moray-eel.jpg", "alt": "A green and black moray eel swims over the reef while the octopus hides behind a branching purple coral", "type": "image" },
+      { "src": "media/sunken-ship.jpg", "alt": "The octopus seen from below, suckers showing, in front of a wooden treasure ship broken in two and overgrown with coral", "type": "image" },
+      { "src": "media/kelp-forest.jpg", "alt": "The octopus swims up between tall golden stalks of kelp in green water", "type": "image" },
+      { "src": "media/trench-sea-pens.jpg", "alt": "Deep in the dark trench, the octopus hangs in front of a bed of glowing violet sea pens", "type": "image" },
+      { "src": "media/gull-rock.jpg", "alt": "The octopus out of the water on a sandy island, with a heron watching from a grassy rise behind it", "type": "image" },
+      { "src": "media/aquarium-watchman.jpg", "alt": "A night watchman with a torch walks past a tall round fish tank in a dark aquarium hall", "type": "image" },
+      { "src": "media/reef-at-night.jpg", "alt": "The reef at night: the octopus is dark red with glowing blue rings among deep purple and blue corals", "type": "image" },
+      { "src": "media/journal-page.jpg", "alt": "The reef journal, an open book with small pictures of 21 kinds of fish", "type": "image" }
+    ]
+  },
+  "demo": {
+    "available": false,
+    "mode": "embed",
+    "aspect": "16/9",
+    "notes": "Click in the game to take control of the mouse, and press Esc to let go. Best in full screen. The first load takes a moment while the ocean fills up.",
+    "requires": "A computer with a keyboard, a mouse and a reasonable graphics card"
+  },
+  "links": [],
+  "updated": "",
+  "version": ""
+}

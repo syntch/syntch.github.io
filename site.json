@@ -38,6 +38,10 @@
     {
       "slug": "doodlearium",
       "repo": "syntch/Doodlearium"
+    },
+    {
+      "slug": "eightfold",
+      "repo": "syntch/AnimalLife"
     }
   ],
   "support": {
